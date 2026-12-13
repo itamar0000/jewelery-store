@@ -35,6 +35,7 @@ export const env = parseEnv({
   EMAIL_FROM: process.env.EMAIL_FROM,
   ORDER_NOTIFY_TO: process.env.ORDER_NOTIFY_TO,
   EMAIL_REPLY_TO: process.env.EMAIL_REPLY_TO,
+  ALERT_EMAIL_TO: process.env.ALERT_EMAIL_TO,
   CRON_SECRET: process.env.CRON_SECRET,
 });
 

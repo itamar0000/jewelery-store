@@ -286,3 +286,47 @@ ${button(options.adminUrl, 'לאתר הניהול')}`,
   ].join('\n');
   return { subject, html, text };
 }
+
+export interface SiteProblem {
+  readonly kind: 'server-error' | 'database-down';
+  /** "GET /checkout", "POST /product/aurora-ring". */
+  readonly where: string;
+  /** Next's route ("render /product/[slug]"), when known. */
+  readonly route?: string;
+  readonly name: string;
+  readonly message: string;
+  /** Next's error digest - the id to search the Vercel logs by. */
+  readonly digest?: string;
+}
+
+/** To whoever looks after the site: something failed. Technical on purpose. */
+export function siteProblemEmail(problem: SiteProblem, at: Date): EmailContent {
+  const headline = problem.kind === 'database-down' ? 'בסיס הנתונים לא עונה' : 'תקלה באתר';
+  const subject = `⚠ ${headline}: ${problem.where}`;
+  const when = at.toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' });
+  const rows: [string, string][] = [
+    ['מתי', when],
+    ['איפה', problem.where],
+    ...(problem.route ? ([['נתיב', problem.route]] as [string, string][]) : []),
+    ['שגיאה', `${problem.name}: ${problem.message}`],
+    ...(problem.digest ? ([['מזהה לחיפוש בלוגים', problem.digest]] as [string, string][]) : []),
+  ];
+  const html = layout(
+    subject,
+    `<h1 style="font-size:20px;margin:0 0 8px;">${esc(headline)}</h1>
+<p style="margin:0 0 12px;color:#6b655c;">מייל כזה נשלח פעם אחת לכל תקלה בחצי שעה. הפרטים המלאים בלוגים של Vercel.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">${rows
+      .map(
+        ([label, value]) =>
+          `<tr><td style="padding:4px 0 4px 12px;vertical-align:top;color:#6b655c;white-space:nowrap;">${esc(label)}</td><td style="padding:4px 0;" dir="ltr">${esc(value)}</td></tr>`,
+      )
+      .join('')}</table>`,
+  );
+  const text = [
+    headline,
+    ...rows.map(([label, value]) => `${label}: ${value}`),
+    '',
+    'מייל כזה נשלח פעם אחת לכל תקלה בחצי שעה. הפרטים המלאים בלוגים של Vercel.',
+  ].join('\n');
+  return { subject, html, text };
+}
