@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { after } from 'next/server';
 
-import { notifyOrderPaid, notifyOrderShipped } from '@/lib/email/notify';
+import { notifyOrderPaid, notifyOrderShipped, sendTestEmail } from '@/lib/email/notify';
 import { fromShekels, toAgorot } from '@/lib/money';
 
 import { isManualPaymentMethod } from './order-steps';
@@ -213,4 +213,24 @@ export async function updateRequestAction(
 
   revalidatePath('/admin/requests', 'layout');
   return { ok: true, message: 'נשמר.' };
+}
+
+/** The help page's "שליחת מייל בדיקה": proves the key and the address work. */
+export async function sendTestEmailAction(
+  _state: ActionState,
+  _form: FormData,
+): Promise<ActionState> {
+  await requireAdminAction();
+  const result = await sendTestEmail();
+  if (result.ok) {
+    return {
+      ok: true,
+      message: `נשלח אל ${result.to.join(', ')}. בדקו את תיבת הדואר (וגם בספאם).`,
+    };
+  }
+  if (result.reason === 'off') return { ok: false, message: 'אין מפתח Resend (EMAIL_API_KEY).' };
+  if (result.reason === 'no-recipient') {
+    return { ok: false, message: 'חסרה כתובת לקבלת ההתראות (ORDER_NOTIFY_TO).' };
+  }
+  return { ok: false, message: `Resend לא שלח: ${result.error ?? 'סיבה לא ידועה'}` };
 }

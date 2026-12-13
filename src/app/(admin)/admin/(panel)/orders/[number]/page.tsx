@@ -35,7 +35,7 @@ import {
 import { getAdminUser, requireAdminPage } from '@/lib/admin/session';
 import { orderWhatsAppMessage, whatsAppLink } from '@/lib/admin/whatsapp';
 import { prisma } from '@/lib/db';
-import { emailConfigured } from '@/lib/email/notify';
+import { emailStatus } from '@/lib/email/notify';
 import { notFoundMetadata } from '@/lib/seo/not-found';
 import { formatOrderNumber } from '@/lib/orders/order-number';
 
@@ -120,7 +120,7 @@ export default async function AdminOrderPage({ params }: { params: Params }) {
             <p className="text-muted-foreground mt-1 max-w-2xl text-sm">
               {order.status === 'CANCELLED'
                 ? 'ההזמנה בוטלה כי לא שולמה. אם הכסף התקבל, רשמו אותו כאן וההזמנה תחזור לטיפול.'
-                : `לוחצים רק אחרי שהכסף התקבל בפועל - בקישור תשלום, בביט, בהעברה או במזומן.${emailConfigured() ? ' הלקוח יקבל אישור במייל.' : ''}`}
+                : `לוחצים רק אחרי שהכסף התקבל בפועל - בקישור תשלום, בביט, בהעברה או במזומן.${emailStatus().customers ? ' הלקוח יקבל אישור במייל.' : ''}`}
             </p>
             <ActionForm
               action={markOrderPaidAction}
@@ -177,7 +177,7 @@ export default async function AdminOrderPage({ params }: { params: Params }) {
                     maxLength={60}
                     className={`${INPUT} mt-1.5 max-w-xs`}
                   />
-                  {emailConfigured() && (
+                  {emailStatus().customers && (
                     <p className="text-muted-foreground mt-1 text-xs">
                       הלקוח יקבל מייל שההזמנה נשלחה, עם המספר הזה.
                     </p>

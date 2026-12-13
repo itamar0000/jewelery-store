@@ -260,3 +260,29 @@ export function customerRequestReceivedEmail(request: RequestEmailData): EmailCo
   ].join('\n');
   return { subject, html, text };
 }
+
+/** To the shop: the admin's test button. Says what is on and what is not yet. */
+export function ownerTestEmail(options: {
+  readonly adminUrl: string;
+  readonly customers: boolean;
+}): EmailContent {
+  const subject = 'בדיקה: המיילים מהאתר מגיעים';
+  const customers = options.customers
+    ? 'גם הלקוחות מקבלים מייל: אישור הזמנה, ואחרי המשלוח מספר מעקב.'
+    : 'ללקוחות עוד לא נשלחים מיילים. זה ייפתח אחרי שהדומיין של האתר יאומת ב־Resend.';
+  const html = layout(
+    subject,
+    `<h1 style="font-size:20px;margin:0 0 8px;">המיילים מהאתר מגיעים</h1>
+<p style="margin:0;">מעכשיו כל הזמנה חדשה וכל בקשת עיצוב יגיעו לכאן.</p>
+<p style="margin:12px 0 0;color:#6b655c;">${esc(customers)}</p>
+${button(options.adminUrl, 'לאתר הניהול')}`,
+  );
+  const text = [
+    'המיילים מהאתר מגיעים.',
+    'מעכשיו כל הזמנה חדשה וכל בקשת עיצוב יגיעו לכאן.',
+    customers,
+    '',
+    `לאתר הניהול: ${options.adminUrl}`,
+  ].join('\n');
+  return { subject, html, text };
+}

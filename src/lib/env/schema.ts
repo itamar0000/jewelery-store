@@ -123,11 +123,15 @@ export const envSchema = z.object({
    * sent and nothing fails - orders and requests are saved exactly as before,
    * and the admin is where they are seen.
    *
-   * EMAIL_API_KEY   - a Resend API key ("re_...").
-   * EMAIL_FROM      - the sender, on a domain verified in Resend, e.g.
-   *                   "Jewelry for Less <orders@example.co.il>".
+   * EMAIL_API_KEY   - a Resend API key ("re_..."). With it alone, the shop's
+   *                   notices go out from Resend's test sender.
    * ORDER_NOTIFY_TO - who hears about new orders and requests; one address or
-   *                   several separated by commas.
+   *                   several separated by commas (CONTACT_EMAIL when unset).
+   *                   Until a domain is verified, Resend delivers only to the
+   *                   address the Resend account was opened with.
+   * EMAIL_FROM      - the sender, on a domain verified in Resend, e.g.
+   *                   "Jewelry for Less <orders@example.co.il>". Setting it
+   *                   turns on the customers' emails.
    * EMAIL_REPLY_TO  - where a customer's reply goes (optional; CONTACT_EMAIL
    *                   is used when unset).
    */

@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { ActionForm } from '@/components/admin/ActionForm';
+import { sendTestEmailAction } from '@/lib/admin/panel-actions';
 import { requireAdminPage } from '@/lib/admin/session';
-import { emailConfigured } from '@/lib/email/notify';
+import { emailStatus } from '@/lib/email/notify';
 import { getPaymentProvider } from '@/lib/payments/provider';
 
 export const metadata: Metadata = { title: 'עזרה' };
@@ -14,7 +16,8 @@ export const metadata: Metadata = { title: 'עזרה' };
  */
 export default async function AdminHelpPage() {
   await requireAdminPage();
-  const email = emailConfigured();
+  const mail = emailStatus();
+  const email = mail.owner;
   const gateway = getPaymentProvider() !== null;
 
   return (
@@ -33,14 +36,31 @@ export default async function AdminHelpPage() {
         </h2>
         <ul className="mt-2 space-y-1">
           <li>
-            התראות במייל:{' '}
-            <strong>{email ? 'פעילות' : 'עוד לא הוגדרו - בינתיים בודקים את האתר כל יום'}</strong>
+            מייל על כל הזמנה ובקשה:{' '}
+            <strong>
+              {email
+                ? 'פעיל'
+                : mail.missingRecipient
+                  ? 'חסרה כתובת לקבלת ההתראות'
+                  : 'עוד לא הוגדר - בינתיים בודקים את האתר כל יום'}
+            </strong>
+          </li>
+          <li>
+            מיילים ללקוחות (אישור הזמנה, מספר מעקב):{' '}
+            <strong>{mail.customers ? 'פעילים' : 'ייפתחו אחרי אימות הדומיין'}</strong>
           </li>
           <li>
             תשלום באשראי באתר:{' '}
             <strong>{gateway ? 'פעיל' : 'עוד לא פעיל - כל הזמנה מגיעה כ"ממתינה לתשלום"'}</strong>
           </li>
         </ul>
+        {(email || mail.missingRecipient) && (
+          <ActionForm
+            action={sendTestEmailAction}
+            submitLabel="שליחת מייל בדיקה"
+            variant="secondary"
+          />
+        )}
       </section>
 
       <section aria-labelledby="h-daily">
@@ -83,7 +103,8 @@ export default async function AdminHelpPage() {
           </li>
           <li>
             <strong>מוכנה</strong> - כשמוסרים לשליח, רושמים את מספר המעקב (לא חובה) ולוחצים{' '}
-            <strong>&quot;נשלח ללקוח&quot;</strong>.{email ? ' הלקוח מקבל מייל עם מספר המעקב.' : ''}
+            <strong>&quot;נשלח ללקוח&quot;</strong>.
+            {mail.customers ? ' הלקוח מקבל מייל עם מספר המעקב.' : ''}
           </li>
           <li>
             <strong>נשלחה</strong> - כשהחבילה הגיעה, לוחצים <strong>&quot;הלקוח קיבל&quot;</strong>.

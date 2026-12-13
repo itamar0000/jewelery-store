@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { buildEmailConfig, sendEmail, splitAddresses } from './send';
+import { buildEmailConfig, deliverEmail, sendEmail, splitAddresses } from './send';
 import {
   customerOrderConfirmedEmail,
   customerOrderShippedEmail,
@@ -8,6 +8,7 @@ import {
   esc,
   ownerNewOrderEmail,
   ownerNewRequestEmail,
+  ownerTestEmail,
   type OrderEmailData,
 } from './templates';
 
@@ -30,7 +31,12 @@ const ORDER: OrderEmailData = {
   address: { fullName: 'דנה לוי', street: 'הרצל', houseNumber: '3', apartment: '4', city: 'חיפה' },
 };
 
-const CONFIG = { apiKey: 're_test', from: 'Shop <orders@shop.test>', replyTo: 'hello@shop.test' };
+const CONFIG = {
+  apiKey: 're_test',
+  from: 'Shop <orders@shop.test>',
+  replyTo: 'hello@shop.test',
+  customers: true,
+};
 
 describe('email templates', () => {
   it('escapes everything a customer typed', () => {
@@ -134,15 +140,54 @@ describe('sendEmail', () => {
 });
 
 describe('configuration', () => {
-  it('is off until both a key and a sender are set, and falls back to the contact email for replies', () => {
-    expect(buildEmailConfig({ EMAIL_API_KEY: 're_x' })).toBeNull();
+  it('is off with no key', () => {
+    expect(buildEmailConfig({}, 'Shop')).toBeNull();
+    expect(buildEmailConfig({ EMAIL_FROM: 'a@b.test' }, 'Shop')).toBeNull();
+  });
+
+  it("with the key alone, sends from Resend's test sender to the shop only", () => {
+    expect(buildEmailConfig({ EMAIL_API_KEY: 're_x' }, 'Shop')).toEqual({
+      apiKey: 're_x',
+      from: 'Shop <onboarding@resend.dev>',
+      customers: false,
+    });
+  });
+
+  it('with a sender of its own, emails customers too, replies falling back to the contact email', () => {
     expect(
-      buildEmailConfig({
-        EMAIL_API_KEY: 're_x',
-        EMAIL_FROM: 'a@b.test',
-        CONTACT_EMAIL: 'c@d.test',
-      }),
-    ).toEqual({ apiKey: 're_x', from: 'a@b.test', replyTo: 'c@d.test' });
+      buildEmailConfig(
+        { EMAIL_API_KEY: 're_x', EMAIL_FROM: 'a@b.test', CONTACT_EMAIL: 'c@d.test' },
+        'Shop',
+      ),
+    ).toEqual({ apiKey: 're_x', from: 'a@b.test', replyTo: 'c@d.test', customers: true });
+  });
+
+  it("keeps Resend's reason for a refusal", async () => {
+    const fetchImpl = vi.fn(async () =>
+      Response.json(
+        { message: 'You can only send testing emails to your own email address' },
+        { status: 403 },
+      ),
+    );
+    const config = buildEmailConfig({ EMAIL_API_KEY: 're_x' }, 'Shop');
+    const result = await deliverEmail(
+      config,
+      { to: ['x@y.test'], subject: 's', html: 'h', text: 't' },
+      fetchImpl as unknown as typeof fetch,
+    );
+    expect(result).toEqual({
+      outcome: 'failed',
+      error: 'HTTP 403: You can only send testing emails to your own email address',
+    });
+  });
+
+  it('the test email says whether customers are emailed yet', () => {
+    expect(ownerTestEmail({ adminUrl: 'https://x.test/admin', customers: false }).text).toContain(
+      'אחרי שהדומיין',
+    );
+    expect(ownerTestEmail({ adminUrl: 'https://x.test/admin', customers: true }).text).toContain(
+      'גם הלקוחות',
+    );
   });
 
   it('splits a list of addresses', () => {
