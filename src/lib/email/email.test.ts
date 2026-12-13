@@ -9,6 +9,7 @@ import {
   ownerNewOrderEmail,
   ownerNewRequestEmail,
   ownerTestEmail,
+  siteProblemEmail,
   type OrderEmailData,
 } from './templates';
 
@@ -193,5 +194,25 @@ describe('configuration', () => {
   it('splits a list of addresses', () => {
     expect(splitAddresses(' a@b.test, c@d.test ,')).toEqual(['a@b.test', 'c@d.test']);
     expect(splitAddresses(undefined)).toEqual([]);
+  });
+});
+
+describe('site problem alert', () => {
+  it('escapes the error text and carries the digest', () => {
+    const email = siteProblemEmail(
+      {
+        kind: 'server-error',
+        where: 'POST /checkout',
+        route: 'action /checkout',
+        name: 'Error',
+        message: '<b>boom</b>',
+        digest: '12345',
+      },
+      new Date('2026-12-13T12:00:00Z'),
+    );
+    expect(email.subject).toContain('POST /checkout');
+    expect(email.html).not.toContain('<b>boom</b>');
+    expect(email.html).toContain('&lt;b&gt;boom&lt;/b&gt;');
+    expect(email.text).toContain('12345');
   });
 });

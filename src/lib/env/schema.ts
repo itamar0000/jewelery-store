@@ -143,6 +143,16 @@ export const envSchema = z.object({
       value.split(',').every((part) => z.email().safeParse(part.trim()).success),
     'ORDER_NOTIFY_TO must be an email address, or several separated by commas.',
   ),
+  /**
+   * Who hears when the site breaks (lib/monitoring/alert.ts); one address or
+   * several separated by commas. ORDER_NOTIFY_TO when unset.
+   */
+  ALERT_EMAIL_TO: optionalText.refine(
+    (value) =>
+      value === undefined ||
+      value.split(',').every((part) => z.email().safeParse(part.trim()).success),
+    'ALERT_EMAIL_TO must be an email address, or several separated by commas.',
+  ),
   EMAIL_REPLY_TO: optionalText.refine(
     (value) => value === undefined || z.email().safeParse(value).success,
     'EMAIL_REPLY_TO must be an email address.',
